@@ -380,7 +380,7 @@ private:
         std::cout << "搜索节点数 " << result.nodes << '\n';
         if (!result.found) {
             schedule_.reset();
-            std::cout << "已搜索全部可行分支，当前条件下无解。\n";
+            std::cout << "当前条件下无解。\n";
             return;
         }
 

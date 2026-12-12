@@ -215,7 +215,7 @@ void testSolverAgainstExhaustiveSearch() {
               << withSolution << " 组有解，" << caseCount - withSolution << " 组无解\n";
 }
 
-void testDynamicOrdering() {
+void testRoomTimeMatching() {
     Data data;
     for (int id = 1; id <= 11; ++id) {
         data.slots.push_back({id, "时段 " + std::to_string(id)});
@@ -233,9 +233,32 @@ void testDynamicOrdering() {
     data.courses.push_back({7, "冲突课程甲", 7, 7, {1, 2, 3}});
     data.courses.push_back({8, "冲突课程乙", 8, 8, {1, 2, 3}});
     const auto result = timetable::solve(data);
-    require(!result.found && result.placements.empty(), "8 门课的动态选课对照案例应当无解");
-    require(result.nodes <= 4, "应在尝试四门自由课前识别已无剩余时段的课程");
-    std::cout << "[通过] 8 门课动态选课对照案例无解，搜索节点 " << result.nodes << '\n';
+    require(!result.found && result.placements.empty(), "8 门课争用大教室的案例应当无解");
+    require(result.nodes == 0, "教室时段匹配应在回溯前识别无解");
+    std::cout << "[通过] 8 门课争用大教室的案例无解，搜索节点 " << result.nodes << '\n';
+}
+
+void testTimeDeficit() {
+    Data data;
+    for (int id = 1; id <= 6; ++id) data.slots.push_back({id, "时段"});
+    data.rooms = {{1, "甲", 40, {}}, {2, "乙", 40, {}}};
+    for (int id = 1; id <= 7; ++id) {
+        data.teachers.push_back({id, "教师", {}});
+        data.groups.push_back({id, "班级", 20, {}});
+        data.courses.push_back({id, "课程", 1, id, {}});
+    }
+    const auto teacherDeficit = timetable::solve(data);
+    require(!teacherDeficit.found && teacherDeficit.nodes == 0, "教师时段不足应在搜索前识别");
+    for (auto& course : data.courses) {
+        course.teacherId = course.id;
+        course.groupId = 1;
+    }
+    const auto groupDeficit = timetable::solve(data);
+    require(!groupDeficit.found && groupDeficit.nodes == 0, "班级时段不足应在搜索前识别");
+    data.courses.pop_back();
+    const auto viable = timetable::solve(data);
+    require(viable.found && timetable::checkSchedule(data, viable.placements).empty(),
+            "时段数恰好够用时应保留可行解");
 }
 
 void testIndependentChecker() {
@@ -392,7 +415,8 @@ int main(int argc, char* argv[]) {
         const TemporaryDirectory temp;
         testFixtures(fixtureDirectory);
         testSolverAgainstExhaustiveSearch();
-        testDynamicOrdering();
+        testRoomTimeMatching();
+        testTimeDeficit();
         testIndependentChecker();
         testStorage(fixtureDirectory, temp.path);
         std::cout << "全部测试通过。\n";

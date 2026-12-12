@@ -57,7 +57,7 @@ struct Placement {
 struct SolveResult {
     bool found;
     std::vector<Placement> placements;
-    // 递归调用次数，包括初始空课表和找到的完整课表。
+    // 递归调用次数，预检判定无解时为 0，否则包括初始空课表和找到的完整课表。
     std::size_t nodes;
 };
 

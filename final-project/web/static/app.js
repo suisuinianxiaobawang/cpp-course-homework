@@ -76,6 +76,7 @@ async function load(url, raw, label, source, reset = true) {
     state.label = label;
     state.source = source;
     if (reset) {
+      selectedDay = null;
       state.group = "";
       $("search").value = "";
     }
@@ -183,6 +184,7 @@ function eventButton(row) {
     '"><strong>' +
     esc(row["课程"]) +
     "</strong><small>" +
+    icon("pin") +
     esc(row["教室"]) +
     " · " +
     esc(row["教师"]) +
@@ -198,6 +200,12 @@ function table(headers, rows) {
     "</tbody></table></div>"
   );
 }
+const compactBoard = window.matchMedia("(max-width: 700px)");
+let selectedDay = null;
+compactBoard.addEventListener("change", () => {
+  if (state.data) renderBoard();
+});
+
 function renderBoard() {
   const data = state.data,
     term = $("search").value.trim().toLowerCase();
@@ -280,16 +288,35 @@ function renderBoard() {
   const week = "一二三四五六日",
     ordered = [...week].filter((d) => days.has(d)),
     en = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
+  const matchingDays = ordered.filter((day) =>
+    [...periods].some((period) => cells.get(day + "-" + period)?.length),
+  );
+  const day = ordered.includes(selectedDay) ? selectedDay : matchingDays[0];
+  const visibleDays = compactBoard.matches ? [day] : ordered;
+  if (compactBoard.matches) {
+    const count = rows.filter((row) => bySlot.get(row["时段编号"]).startsWith(day + "-")).length;
+    $("board-foot").querySelector(".board-count").textContent =
+      "周" + day + " " + count + " 门课　·　本周符合筛选 " + rows.length + " 门";
+  }
+  const picker = compactBoard.matches
+    ? '<div class="day-picker" aria-label="选择星期">' +
+      ordered
+        .map(
+          (d) => '<button data-day="' + d + '" aria-pressed="' + (day === d) + '">周' + d + "</button>",
+        )
+        .join("") +
+      "</div>"
+    : "";
   let grid =
     '<div class="axis">' +
     icon("clock") +
     "</div>" +
-    ordered
+    visibleDays
       .map((d) => '<div class="day"><small>' + en[week.indexOf(d)] + "</small>星期" + d + "</div>")
       .join("");
   for (const period of [...periods].sort((a, b) => a - b)) {
     grid += '<div class="axis"><b>' + String(period).padStart(2, "0") + "</b>节次</div>";
-    for (const day of ordered) {
+    for (const day of visibleDays) {
       const list = cells.get(day + "-" + period);
       grid +=
         '<div class="cell' +
@@ -300,10 +327,11 @@ function renderBoard() {
     }
   }
   $("schedule").innerHTML =
+    picker +
     '<div class="grid-scroll"><div class="week" style="--days:' +
-    ordered.length +
+    visibleDays.length +
     ";--min:" +
-    (62 + ordered.length * 125) +
+    (62 + visibleDays.length * 125) +
     'px">' +
     grid +
     "</div></div>";
@@ -364,36 +392,66 @@ function showLesson(id) {
   $("try-lesson").onclick = () => showTrial(row);
 }
 function showTrial(lesson) {
-  const options = (kind, selected) => state.data.records[kind].map(row =>
-    '<option value="' + esc(row["编号"]) + '"' + (row["编号"] === selected ? " selected" : "") + '>' +
-    esc(row["名称"]) + '</option>').join("");
-  dialog("试调 · " + lesson["课程"], '<form class="edit-form" id="trial-form">' +
-    '<label>试调时段<select name="slot">' + options("slot", lesson["时段编号"]) + '</select></label>' +
-    '<label>试调教室<select name="room">' + options("room", lesson["教室编号"]) + '</select></label>' +
-    '<button class="primary" type="submit">检查试调方案</button><div role="status" id="trial-result"></div></form>');
+  const options = (kind, selected) =>
+    state.data.records[kind]
+      .map(
+        (row) =>
+          '<option value="' +
+          esc(row["编号"]) +
+          '"' +
+          (row["编号"] === selected ? " selected" : "") +
+          ">" +
+          esc(row["名称"]) +
+          "</option>",
+      )
+      .join("");
+  dialog(
+    "试调 · " + lesson["课程"],
+    '<form class="edit-form" id="trial-form">' +
+      '<label>试调时段<select name="slot">' +
+      options("slot", lesson["时段编号"]) +
+      "</select></label>" +
+      '<label>试调教室<select name="room">' +
+      options("room", lesson["教室编号"]) +
+      "</select></label>" +
+      '<button class="primary" type="submit">检查试调方案</button><div role="status" id="trial-result"></div></form>',
+  );
   const form = $("trial-form");
   const result = $("trial-result");
   let revision = 0;
-  form.onchange = () => { revision++; result.textContent = ""; };
-  form.onsubmit = async event => {
+  form.onchange = () => {
+    revision++;
+    result.textContent = "";
+  };
+  form.onsubmit = async (event) => {
     event.preventDefault();
     const current = ++revision;
     const values = new FormData(form);
-    const placements = state.data.rows.map(row => {
+    const placements = state.data.rows.map((row) => {
       const changed = row["课程编号"] === lesson["课程编号"];
-      return [Number(row["课程编号"]), Number(changed ? values.get("slot") : row["时段编号"]),
-        Number(changed ? values.get("room") : row["教室编号"])];
+      return [
+        Number(row["课程编号"]),
+        Number(changed ? values.get("slot") : row["时段编号"]),
+        Number(changed ? values.get("room") : row["教室编号"]),
+      ];
     });
     result.textContent = "正在检查…";
     try {
-      const response = await fetch("/api/check", {method:"POST", headers: {
-        "Content-Type":"application/json", "X-Timetable-Request":"1"
-      }, body:JSON.stringify({raw:state.data.raw, placements})});
+      const response = await fetch("/api/check", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Timetable-Request": "1",
+        },
+        body: JSON.stringify({ raw: state.data.raw, placements }),
+      });
       if (!response.ok) throw new Error(await response.text());
       const report = await response.json();
       if (current === revision) {
         result.className = report.errors.length ? "error" : "";
-        result.textContent = report.errors.length ? report.errors.join("\n") : "检查通过，该试调方案符合全部约束。";
+        result.textContent = report.errors.length
+          ? report.errors.join("\n")
+          : "检查通过，该试调方案符合全部约束。";
       }
     } catch (error) {
       if (current === revision) result.textContent = error.message;
@@ -469,7 +527,10 @@ function setPage(page) {
 }
 $("nav-board").onclick = () => setPage("board");
 $("nav-data").onclick = () => setPage("data");
-$("search").oninput = renderBoard;
+$("search").oninput = () => {
+  selectedDay = null;
+  renderBoard();
+};
 $("grid-tab").onclick = () => {
   state.view = "grid";
   renderBoard();
@@ -508,11 +569,16 @@ $("app").addEventListener("click", (event) => {
   if (!b || !state.data) return;
   if (b.hasAttribute("data-group")) {
     state.group = b.dataset.group;
+    selectedDay = null;
     setPage("board");
   }
   if (b.dataset.kind) {
     state.kind = b.dataset.kind;
     renderRecords();
+  }
+  if (b.dataset.day) {
+    selectedDay = b.dataset.day;
+    renderBoard();
   }
   if (b.dataset.lesson) showLesson(b.dataset.lesson);
   if (b.dataset.edit) editRecord(state.kind, b.dataset.edit);

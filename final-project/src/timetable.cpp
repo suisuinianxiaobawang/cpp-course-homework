@@ -129,6 +129,70 @@ std::vector<CourseOptions> collectOptions(const Data& data) {
     return courses;
 }
 
+// 同一教师或班级在每个时段最多上一门课。
+struct SlotDemand {
+    std::size_t courses = 0;
+    std::set<std::size_t> slots;
+};
+
+bool enoughTime(const std::vector<CourseOptions>& courses) {
+    std::map<int, SlotDemand> teachers, groups;
+    for (const CourseOptions& course : courses) {
+        auto& teacher = teachers[course.teacherId];
+        auto& group = groups[course.groupId];
+        ++teacher.courses;
+        ++group.courses;
+        for (const auto& option : course.placements) {
+            teacher.slots.insert(option.slotIndex);
+            group.slots.insert(option.slotIndex);
+        }
+    }
+    const auto overloaded = [](const auto& item) {
+        return item.second.courses > item.second.slots.size();
+    };
+    return std::none_of(teachers.begin(), teachers.end(), overloaded) &&
+           std::none_of(groups.begin(), groups.end(), overloaded);
+}
+
+using RoomTime = std::pair<std::size_t, int>;
+
+// 在课程与教室时段之间找增广路，让占用该位置的课程尝试其他位置。
+bool matchRoom(std::size_t index, const std::vector<CourseOptions>& courses,
+               std::map<RoomTime, std::size_t>& owner, std::set<RoomTime>& visited) {
+    for (const auto& option : courses[index].placements) {
+        const RoomTime key{option.slotIndex, option.placement.roomId};
+        if (!visited.insert(key).second) {
+            continue;
+        }
+        const auto current = owner.find(key);
+        if (current == owner.end() || matchRoom(current->second, courses, owner, visited)) {
+            owner[key] = index;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool enoughRoomTimes(const std::vector<CourseOptions>& courses) {
+    std::map<RoomTime, std::size_t> owner;
+    for (std::size_t index = 0; index < courses.size(); ++index) {
+        std::set<RoomTime> visited;
+        // 通常能直接取一个空位，只有空位都被占用才需要调整已有匹配。
+        const auto& options = courses[index].placements;
+        const auto free = std::find_if(options.begin(), options.end(), [&](const auto& option) {
+            return owner.count({option.slotIndex, option.placement.roomId}) == 0;
+        });
+        if (free != options.end()) {
+            owner[{free->slotIndex, free->placement.roomId}] = index;
+            continue;
+        }
+        if (!matchRoom(index, courses, owner, visited)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool canPlace(const CourseOptions& course, const PlacementOption& option, const SlotBookings& bookings) {
     return bookings.teachers.count(course.teacherId) == 0 &&
            bookings.groups.count(course.groupId) == 0 && bookings.rooms.count(option.placement.roomId) == 0;
@@ -248,6 +312,9 @@ SolveResult solve(const Data& data) {
         throw std::invalid_argument(errors.front());
     }
     const auto courses = collectOptions(data);
+    if (!enoughTime(courses) || !enoughRoomTimes(courses)) {
+        return {false, {}, 0};
+    }
     std::vector<bool> assigned(courses.size(), false);
     std::vector<SlotBookings> bookings(data.slots.size());
     SolveResult result{false, {}, 0};

@@ -37,7 +37,10 @@ def calculate(raw):
         for line in lines[1:]:
             if line:
                 kind, *values = line.split("\t")
-                records[kind].append(dict(zip(FIELDS[kind], values, strict=True)))
+                fields = FIELDS[kind]
+                if len(values) != len(fields):
+                    raise ValueError("排课数据字段数有误。")
+                records[kind].append(dict(zip(fields, values)))
         export = output.read_bytes() if output.exists() else None
         rows = list(csv.DictReader(io.StringIO(export.decode("utf-8")), delimiter="\t",
                                    quoting=csv.QUOTE_NONE)) if export is not None else []

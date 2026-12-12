@@ -6,13 +6,13 @@
     "PingFang SC",
     "Microsoft YaHei",
     sans-serif;
-  color: #22304a;
-  background: #f5f6fa;
+  color: #243b33;
+  background: #f6f5ef;
   font-synthesis: none;
-  --ink: #18253e;
-  --muted: #68758b;
-  --line: #dfe4ec;
-  --blue: #345ce1;
+  --ink: #213d32;
+  --muted: #65736b;
+  --line: #dbe0d6;
+  --blue: #235e48;
 }
 * {
   box-sizing: border-box;
@@ -81,7 +81,7 @@ p {
 }
 .sidebar {
   background: var(--ink);
-  color: #e7edf8;
+  color: #eaf0e5;
   padding: 34px 18px 20px;
   display: flex;
   flex-direction: column;
@@ -102,7 +102,7 @@ p {
   display: block;
   font-size: 11px;
   letter-spacing: 0.08em;
-  color: #b5c1d7;
+  color: #becdbf;
   margin-top: 2px;
 }
 .mark {
@@ -111,13 +111,13 @@ p {
   gap: 3px;
   transform: rotate(-8deg);
   padding: 8px;
-  background: #b9caff;
+  background: #eacd82;
   border-radius: 12px;
 }
 .mark i {
   height: 12px;
   border-radius: 3px;
-  background: #243b72;
+  background: #304c39;
 }
 .mark i:last-child {
   background: #fff;
@@ -132,19 +132,19 @@ nav,
   justify-content: flex-start;
   border: 0;
   background: transparent;
-  color: #c8d2e4;
+  color: #d1ddcc;
   text-align: left;
 }
 .sidebar button:hover {
-  background: #23334e;
+  background: #354f3e;
 }
 .sidebar nav button {
   padding: 13px 15px;
 }
 .sidebar nav .active {
   color: white;
-  background: #354b77;
-  box-shadow: inset 3px 0 #a6bfff;
+  background: #395c46;
+  box-shadow: inset 3px 0 #edcd80;
 }
 .sidebar nav svg {
   width: 19px;
@@ -152,12 +152,12 @@ nav,
 }
 .side-section {
   margin: 32px 0;
-  border-top: 1px solid #36435b;
+  border-top: 1px solid #49614e;
   padding-top: 24px;
 }
 .sidebar h3,
 .source label {
-  color: #adbad2;
+  color: #c4d1bf;
   font-size: 12px;
   font-weight: 600;
   margin: 0 12px 10px;
@@ -168,7 +168,7 @@ nav,
   padding: 8px 13px !important;
 }
 .filter.on {
-  background: #283852;
+  background: #35513f;
   color: white;
 }
 .filter small {
@@ -185,12 +185,12 @@ nav,
 }
 .source {
   margin-top: auto;
-  border-top: 1px solid #36435b;
+  border-top: 1px solid #49614e;
   padding-top: 21px;
 }
 .source select {
-  background: #26364f;
-  border: 1px solid #46546c;
+  background: #304c3b;
+  border: 1px solid #586d59;
   border-radius: 8px;
   color: white;
   padding: 10px;
@@ -203,7 +203,7 @@ nav,
 }
 .topbar {
   height: 60px;
-  background: #fff;
+  background: #fafaf5;
   border-bottom: 1px solid var(--line);
   padding: 0 clamp(18px, 3vw, 50px);
   display: flex;
@@ -250,17 +250,38 @@ nav,
   gap: 12px;
 }
 .page-heading {
-  margin-bottom: 26px;
+  min-height: 178px;
+  padding: 28px 34px;
+  color: white;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, #122c21ed 0%, #173222b8 30%, #18351a18 75%),
+    url("/campus.webp") center 57% / cover;
+  border-radius: 18px;
+  margin-bottom: 22px;
 }
 h1 {
   font-size: clamp(28px, 2.6vw, 40px);
-  letter-spacing: -0.055em;
+  font-family: "Songti SC", "STSong", "Noto Serif CJK SC", serif;
+  letter-spacing: 0.025em;
   line-height: 1.2;
 }
 .page-heading p {
   font-size: 14px;
-  color: var(--muted);
+  color: #eef3e9;
   margin-top: 10px;
+}
+.page-heading .actions {
+  align-self: flex-end;
+}
+.page-heading .actions button {
+  color: #244735;
+  background: #fffffff2;
+  border-color: transparent;
+}
+.page-heading .actions .primary {
+  background: #ffdf8c;
+  color: #293c2b;
 }
 .primary {
   color: white;
@@ -273,7 +294,7 @@ h1 {
 }
 .tabs {
   display: flex;
-  background: #e8ecf3;
+  background: #e7eae0;
   padding: 4px;
   border-radius: 10px;
   gap: 2px;
@@ -282,14 +303,14 @@ h1 {
   border: 0;
   background: transparent;
   font-size: 13px;
-  color: #55647a;
+  color: #52655a;
   padding: 7px 14px;
   border-radius: 7px;
 }
 .tabs .selected {
   background: white;
-  color: #233a68;
-  box-shadow: 0 1px 4px #18253e20;
+  color: #28583e;
+  box-shadow: 0 1px 4px #213d3220;
 }
 .search {
   display: flex;
@@ -339,7 +360,7 @@ h1 {
 }
 .day,
 .axis {
-  background: #fbfcfe;
+  background: #f6f7f0;
   display: grid;
   place-content: center;
   text-align: center;
@@ -353,7 +374,7 @@ h1 {
   font-size: 10px;
   font-family: ui-monospace, monospace;
   letter-spacing: 0.14em;
-  color: #7a88a0;
+  color: #657766;
   margin-bottom: 3px;
 }
 .axis {
@@ -409,20 +430,27 @@ h1 {
   text-align: left;
   align-content: start;
   gap: 4px;
-  padding: 9px 9px;
+  padding: 11px 12px;
   border: 0;
   border-left: 3px solid var(--accent);
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg);
   color: var(--fg);
   min-width: 0;
 }
 .event strong {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
+.event small svg {
+  width: 12px;
+  height: 12px;
+}
 .event small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 11px;
   font-weight: 500;
   overflow-wrap: anywhere;
@@ -565,7 +593,36 @@ h2 {
     padding: 9px 10px;
   }
 }
+.day-picker {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.day-picker button {
+  padding: 7px 10px;
+}
+.day-picker [aria-pressed="true"] {
+  background: #235e48;
+  color: white;
+  border-color: #235e48;
+}
 @media (max-width: 700px) {
+  .page-heading {
+    padding: 20px;
+    min-height: 158px;
+    background-position: 62% center;
+  }
+  .page-heading .actions {
+    align-self: auto;
+  }
+  .week .cell {
+    min-height: 54px;
+  }
+  .day small {
+    display: none;
+  }
+
   #app {
     display: block;
   }
