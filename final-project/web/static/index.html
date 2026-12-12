@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#18253e" />
+    <title>课序 · 课程排课系统</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <div id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="mark"><i></i><i></i><i></i><i></i></span>
+          <div><strong>课序</strong><small>课程排课系统</small></div>
+        </div>
+        <nav aria-label="主导航">
+          <button id="nav-board" class="active"><i data-icon="calendar"></i>教学周课表</button
+          ><button id="nav-data"><i data-icon="stack"></i>资料管理</button>
+        </nav>
+        <div class="side-section">
+          <h3>班级筛选</h3>
+          <div id="filters"></div>
+        </div>
+        <div class="source">
+          <label for="sample">数据来源</label
+          ><select id="sample">
+            <option value="week">教学周示例</option>
+            <option value="normal">常规排课</option>
+            <option value="tight">资源紧张</option>
+            <option value="impossible">无解案例</option>
+          </select>
+          <button id="import"><i data-icon="upload"></i>导入资料</button
+          ><button id="save"><i data-icon="download"></i>保存资料</button
+          ><input id="file" type="file" accept=".tsv,text/plain" hidden />
+        </div>
+      </aside>
+      <main>
+        <div class="topbar">
+          <span
+            ><i data-icon="workspace"></i>本地工作区 <b>/</b>
+            <strong id="source-name">教学周示例</strong></span
+          ><span id="status" role="status">正在载入</span>
+        </div>
+        <div class="content">
+          <header class="page-heading">
+            <div>
+              <h1 id="page-title">教学周课表</h1>
+              <p id="summary"></p>
+            </div>
+            <div class="actions">
+              <button id="export"><i data-icon="download"></i>导出课表</button
+              ><button id="solve" class="primary"><i data-icon="spark"></i>自动排课</button>
+            </div>
+          </header>
+          <p id="notice" role="status" hidden></p>
+          <section id="board">
+            <div class="toolbar">
+              <div class="tabs" aria-label="课表视图">
+                <button id="grid-tab" class="selected"><i data-icon="calendar"></i>周视图</button
+                ><button id="list-tab"><i data-icon="list"></i>明细表</button>
+              </div>
+              <label class="search"
+                ><i data-icon="search"></i
+                ><input
+                  id="search"
+                  type="search"
+                  placeholder="搜索课程、教师或教室"
+                  aria-label="搜索课表"
+              /></label>
+            </div>
+            <div id="schedule"></div>
+            <div id="board-foot"></div>
+          </section>
+          <section id="data" hidden>
+            <div class="toolbar">
+              <div class="tabs" id="kinds"></div>
+              <button id="add"><i data-icon="plus"></i>新增记录</button>
+            </div>
+            <div id="records"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="dialog">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button id="close" aria-label="关闭">×</button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+  </body>
+</html>

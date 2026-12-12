@@ -1,0 +1,20 @@
+TIMETABLE	1
+# 常规案例：6 门课，2 间教室，4 个时段。
+slot	1	周一第 1 节
+slot	2	周一第 2 节
+slot	3	周二第 1 节
+slot	4	周二第 2 节
+teacher	1	张老师	1,2,3
+teacher	2	李老师	1,3,4
+teacher	3	王老师	*
+group	1	人工智能 1 班	48	*
+group	2	人工智能 2 班	32	1,2,3
+group	3	人工智能 3 班	28	*
+room	1	教学楼 101	60	*
+room	2	教学楼 102	35	1,2,4
+course	1	高等数学	1	1	*
+course	2	高级语言程序设计	2	1	*
+course	3	离散数学	1	2	2,3
+course	4	大学英语	3	2	*
+course	5	线性代数	2	3	*
+course	6	人工智能导论	3	3	2,4

@@ -1,0 +1,22 @@
+TIMETABLE	1
+# 无解案例：三门需要大教室的课程只能竞争大教室的两个时段。
+# 每门课都能单独安排，但无法同时安排全部六门课。
+slot	1	周一第 1 节
+slot	2	周一第 2 节
+slot	3	周二第 1 节
+teacher	1	张老师	*
+teacher	2	李老师	*
+teacher	3	王老师	*
+teacher	4	刘老师	*
+group	1	人工智能 1 班	48	*
+group	2	人工智能 2 班	42	*
+group	3	人工智能 3 班	38	*
+group	4	人工智能 4 班	26	*
+room	1	大教室	60	*
+room	2	小教室	30	*
+course	1	高等数学	1	1	1,3
+course	2	高级语言程序设计	2	2	1,3
+course	3	离散数学	3	3	1,3
+course	4	实验一	4	4	1
+course	5	实验二	4	4	2
+course	6	实验三	4	4	3
