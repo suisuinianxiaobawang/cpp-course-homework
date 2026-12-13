@@ -11,7 +11,7 @@ from engine import ROOT, calculate, check_trial
 STATIC = Path(__file__).with_name("static")
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
           "/app.css": ("app.css", "text/css"), "/icons.svg": ("icons.svg", "image/svg+xml"),
-          "/campus.webp": ("campus.webp", "image/webp")}
+          "/campus-line.webp": ("campus-line.webp", "image/webp")}
 SAMPLES = {"week", "normal", "tight", "impossible"}
 
 

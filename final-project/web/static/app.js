@@ -55,6 +55,7 @@ async function load(url, raw, label, source, reset = true) {
   if (state.busy) return false;
   state.busy = true;
   $("app").inert = true;
+  $("app").setAttribute("aria-busy", "true");
   const submit = $("dialog-body").querySelector("[type=submit]");
   if (submit) submit.disabled = true;
   try {
@@ -100,6 +101,7 @@ async function load(url, raw, label, source, reset = true) {
   } finally {
     state.busy = false;
     $("app").inert = false;
+    $("app").removeAttribute("aria-busy");
     if (submit) submit.disabled = false;
   }
 }
@@ -124,19 +126,22 @@ function render() {
   $("data").hidden = board;
   $("nav-board").classList.toggle("active", board);
   $("nav-data").classList.toggle("active", !board);
-  $("source-name").textContent = state.label;
+  $("nav-board").setAttribute("aria-pressed", board);
+  $("nav-data").setAttribute("aria-pressed", !board);
   const custom = $("sample").querySelector('[value="custom"]');
   if (state.source === "custom" && !custom) $("sample").add(new Option("当前导入资料", "custom"));
   if (state.source !== "custom" && custom) custom.remove();
+  if (state.source === "custom") $("sample").querySelector('[value="custom"]').text = state.label;
+  $("sample").title = state.label;
   $("sample").value = state.source;
   $("page-title").textContent = board ? "教学周课表" : "资料管理";
-  $("summary").textContent =
-    rec.course.length +
-    " 门课程　·　" +
-    rec.teacher.length +
-    " 位教师　·　" +
-    rec.room.length +
-    " 间教室";
+  $("summary").innerHTML = [
+    ["book", rec.course.length, "门课程"],
+    ["user", rec.teacher.length, "位教师"],
+    ["building", rec.room.length, "间教室"],
+  ]
+    .map(([symbol, count, label]) => `<span>${icon(symbol)}${count} ${label}</span>`)
+    .join("");
   $("status").innerHTML = valid
     ? icon("check") + "约束检查通过"
     : rec.course.length
@@ -144,31 +149,15 @@ function render() {
       : "暂无课程";
   $("status").classList.toggle("warn", !valid);
   $("export").disabled = !valid;
-  const counts = new Map();
-  for (const row of data.rows) {
-    const group = courseById.get(row["课程编号"])["班级编号"];
-    counts.set(group, (counts.get(group) || 0) + 1);
-  }
-  const filters = [
-    ["", "全部班级", data.rows.length],
-    ...rec.group.map((g) => [g["编号"], g["名称"], counts.get(g["编号"]) || 0]),
-  ];
-  $("filters").innerHTML = filters
-    .map(
-      ([id, name, count]) =>
-        '<button class="filter ' +
-        (state.group === id ? "on" : "") +
-        '" data-group="' +
-        esc(id) +
-        '"><span class="dot ' +
-        (groupColors.get(id) || "") +
-        '"></span>' +
-        esc(name) +
-        "<small>" +
-        count +
-        "</small></button>",
-    )
+  const groups = [["", "全部班级"], ...rec.group.map((g) => [g["编号"], g["名称"]])];
+  $("filters").innerHTML = groups
+    .map(([id, name]) => {
+      const marker = id ? `<span class="dot ${groupColors.get(id)}"></span>` : icon("all");
+      return `<button class="filter" aria-pressed="${state.group === id}" data-group="${esc(id)}">${marker}${esc(name)}</button>`;
+    })
     .join("");
+  $("group-select").replaceChildren(...groups.map(([id, name]) => new Option(name, id)));
+  $("group-select").value = state.group;
   if (board) renderBoard();
   else renderRecords();
 }
@@ -176,29 +165,24 @@ function render() {
 function eventButton(row) {
   const course = courseById.get(row["课程编号"]),
     color = groupColors.get(course["班级编号"]);
-  return (
-    '<button class="event ' +
-    color +
-    '" data-lesson="' +
-    esc(course["编号"]) +
-    '"><strong>' +
-    esc(row["课程"]) +
-    "</strong><small>" +
-    icon("pin") +
-    esc(row["教室"]) +
-    " · " +
-    esc(row["教师"]) +
-    "</small></button>"
-  );
+  return `<button class="event ${color}" data-lesson="${esc(course["编号"])}" title="${esc(row["班级"])} · ${esc(row["时段"])}">
+    <strong>${esc(row["课程"])}</strong>
+    <small>
+      <span>${icon("user")}${esc(row["教师"])}</span>
+      <span>${icon("pin")}${esc(row["教室"])}</span>
+      <span class="event-group">${icon("users")}${esc(row["班级"])}</span>
+    </small>
+  </button>`;
 }
 function table(headers, rows) {
-  return (
-    '<div class="table-scroll"><table><thead><tr>' +
-    headers.map((h) => "<th>" + esc(h) + "</th>").join("") +
-    "</tr></thead><tbody>" +
-    rows.map((cells) => "<tr>" + cells.map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("") +
-    "</tbody></table></div>"
-  );
+  const heading = headers.map((label) => `<th scope="col">${esc(label)}</th>`).join("");
+  const body = rows
+    .map((cells) => {
+      const columns = cells.map((cell, i) => `<td data-label="${esc(headers[i])}">${cell}</td>`);
+      return `<tr>${columns.join("")}</tr>`;
+    })
+    .join("");
+  return `<div class="table-scroll"><table><thead><tr>${heading}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 const compactBoard = window.matchMedia("(max-width: 700px)");
 let selectedDay = null;
@@ -214,30 +198,19 @@ function renderBoard() {
       (!state.group || courseById.get(row["课程编号"])["班级编号"] === state.group) &&
       [row["课程"], row["教师"], row["教室"], row["班级"]].some((v) => v.toLowerCase().includes(term)),
   );
-  const legend = data.records.group
-    .map(
-      (g) =>
-        '<button class="legend text-btn" data-group="' +
-        esc(g["编号"]) +
-        '"><span class="dot ' +
-        groupColors.get(g["编号"]) +
-        '"></span>' +
-        esc(g["名称"]) +
-        "</button>",
-    )
-    .join("");
-  $("board-foot").innerHTML =
-    '<span class="board-count">显示 ' +
-    rows.length +
-    " / " +
-    data.records.course.length +
-    " 门课程　·　搜索节点 " +
-    data.nodes +
-    "</span>" +
-    legend +
-    '<button class="legend text-btn" data-group="">全部班级</button>';
-  $("grid-tab").classList.toggle("selected", state.view === "grid");
-  $("list-tab").classList.toggle("selected", state.view === "list");
+  const countLabel = $("board-foot").querySelector(".board-count");
+  countLabel.textContent = `显示 ${rows.length} / ${data.records.course.length} 门课程`;
+  $("nodes").textContent = `搜索节点 ${data.nodes}`;
+  const slots = data.records.slot.map((s) => ({
+    id: s["编号"],
+    match: /^周([一二三四五六日天])\s*第\s*(\d+)\s*节$/.exec(s["名称"]),
+  }));
+  const gridAvailable = slots.every((s) => s.match);
+  const useGrid = state.view === "grid" && gridAvailable;
+  $("grid-tab").disabled = !gridAvailable;
+  $("grid-tab").title = gridAvailable ? "周视图" : "当前时段名称无法按星期和节次显示";
+  $("grid-tab").setAttribute("aria-pressed", useGrid);
+  $("list-tab").setAttribute("aria-pressed", !useGrid);
   const empty = !data.records.course.length
     ? "当前没有课程，请到资料管理中新增。"
     : data.export === null
@@ -249,11 +222,7 @@ function renderBoard() {
     $("schedule").innerHTML = '<p class="empty">' + empty + "</p>";
     return;
   }
-  const slots = data.records.slot.map((s) => ({
-    id: s["编号"],
-    match: /^周([一二三四五六日天])\s*第\s*(\d+)\s*节$/.exec(s["名称"]),
-  }));
-  if (state.view === "list" || slots.some((s) => !s.match)) {
+  if (!useGrid) {
     const cols = ["时段", "课程", "教师", "班级", "教室"];
     $("schedule").innerHTML = table(
       cols,
@@ -295,8 +264,7 @@ function renderBoard() {
   const visibleDays = compactBoard.matches ? [day] : ordered;
   if (compactBoard.matches) {
     const count = rows.filter((row) => bySlot.get(row["时段编号"]).startsWith(day + "-")).length;
-    $("board-foot").querySelector(".board-count").textContent =
-      "周" + day + " " + count + " 门课　·　本周符合筛选 " + rows.length + " 门";
+    countLabel.textContent = "周" + day + " " + count + " 门课　·　本周符合筛选 " + rows.length + " 门";
   }
   const picker = compactBoard.matches
     ? '<div class="day-picker" aria-label="选择星期">' +
@@ -310,12 +278,13 @@ function renderBoard() {
   let grid =
     '<div class="axis">' +
     icon("clock") +
+    "节次" +
     "</div>" +
     visibleDays
       .map((d) => '<div class="day"><small>' + en[week.indexOf(d)] + "</small>星期" + d + "</div>")
       .join("");
   for (const period of [...periods].sort((a, b) => a - b)) {
-    grid += '<div class="axis"><b>' + String(period).padStart(2, "0") + "</b>节次</div>";
+    grid += `<div class="axis" aria-label="第 ${period} 节"><b>${String(period).padStart(2, "0")}</b></div>`;
     for (const day of visibleDays) {
       const list = cells.get(day + "-" + period);
       grid +=
@@ -349,16 +318,27 @@ function renderRecords() {
         "</button>",
     )
     .join("");
-  const cols = fields[state.kind];
-  const rows = state.data.records[state.kind].map((row) => [
-    ...cols.map((k) => esc(row[k])),
-    '<button data-edit="' +
-      esc(row["编号"]) +
-      '">编辑</button> <button class="text-btn" data-delete="' +
-      esc(row["编号"]) +
-      '">删除</button>',
-  ]);
-  $("records").innerHTML = table([...cols, "操作"], rows);
+  const columns = fields[state.kind];
+  const { teacher, group } = state.data.records;
+  const names = {
+    教师编号: new Map(teacher.map((row) => [row["编号"], row["名称"]])),
+    班级编号: new Map(group.map((row) => [row["编号"], row["名称"]])),
+  };
+  const headers = columns.map((key) => (names[key] ? key.replace("编号", "") : key));
+  const rows = state.data.records[state.kind].map((row) => {
+    const cells = columns.map((key) => {
+      const value = row[key];
+      if (names[key]) return `${esc(names[key].get(value))} <small>#${esc(value)}</small>`;
+      if (key === "可用时段" && value === "*") return "全部时段";
+      return esc(value);
+    });
+    const id = esc(row["编号"]);
+    cells.push(
+      `<button data-edit="${id}">编辑</button> <button class="text-btn" data-delete="${id}">删除</button>`,
+    );
+    return cells;
+  });
+  $("records").innerHTML = table([...headers, "操作"], rows);
 }
 function dialog(title, body) {
   $("dialog-title").textContent = title;
@@ -527,6 +507,19 @@ function setPage(page) {
 }
 $("nav-board").onclick = () => setPage("board");
 $("nav-data").onclick = () => setPage("data");
+function selectGroup(id) {
+  state.group = id;
+  selectedDay = null;
+  render();
+}
+$("group-select").onchange = (event) => selectGroup(event.target.value);
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if ($("dialog").open || state.page !== "board" || event.target.matches("input, select, textarea"))
+    return;
+  event.preventDefault();
+  $("search").focus();
+});
 $("search").oninput = () => {
   selectedDay = null;
   renderBoard();
@@ -567,11 +560,7 @@ $("add").onclick = () => editRecord(state.kind);
 $("app").addEventListener("click", (event) => {
   const b = event.target.closest("button");
   if (!b || !state.data) return;
-  if (b.hasAttribute("data-group")) {
-    state.group = b.dataset.group;
-    selectedDay = null;
-    setPage("board");
-  }
+  if (b.hasAttribute("data-group")) selectGroup(b.dataset.group);
   if (b.dataset.kind) {
     state.kind = b.dataset.kind;
     renderRecords();
